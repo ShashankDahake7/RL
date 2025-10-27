@@ -1,0 +1,129 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dynorl-agent
+  namespace: dynorl
+  labels:
+    app: dynorl-agent
+    version: v1.0.0
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dynorl-agent
+  template:
+    metadata:
+      labels:
+        app: dynorl-agent
+        version: v1.0.0
+    spec:
+      serviceAccountName: dynorl-agent
+      containers:
+      - name: dynorl-agent
+        image: dynorl/agent:latest
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 8000
+          name: http
+        - containerPort: 8001
+          name: metrics
+        env:
+        - name: NAMESPACE
+          value: "default"
+        - name: PROMETHEUS_URL
+          value: "http://prometheus:9090"
+        - name: LEARNING_RATE
+          value: "0.001"
+        - name: EPSILON
+          value: "0.1"
+        - name: GAMMA
+          value: "0.99"
+        - name: SLO_LATENCY_MS
+          value: "200"
+        - name: MIN_REPLICAS
+          value: "1"
+        - name: MAX_REPLICAS
+          value: "8"
+        - name: SCALING_INTERVAL
+          value: "30"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "500m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        volumeMounts:
+        - name: config
+          mountPath: /app/config
+        - name: models
+          mountPath: /app/models
+      volumes:
+      - name: config
+        configMap:
+          name: dynorl-config
+      - name: models
+        persistentVolumeClaim:
+          claimName: dynorl-models
+      restartPolicy: Always
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dynorl-agent
+  namespace: dynorl
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: dynorl-agent
+rules:
+- apiGroups: ["apps"]
+  resources: ["deployments", "replicasets"]
+  verbs: ["get", "list", "watch", "update", "patch"]
+- apiGroups: [""]
+  resources: ["pods", "services", "nodes"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["autoscaling"]
+  resources: ["horizontalpodautoscalers"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: ["metrics.k8s.io"]
+  resources: ["nodes", "pods"]
+  verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: dynorl-agent
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: dynorl-agent
+subjects:
+- kind: ServiceAccount
+  name: dynorl-agent
+  namespace: dynorl
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dynorl-models
+  namespace: dynorl
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

@@ -1,0 +1,157 @@
+version: '3.8'
+
+services:
+  # DynoRL Agent
+  dynorl-agent:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.app
+    container_name: dynorl-agent
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    environment:
+      - NAMESPACE=default
+      - PROMETHEUS_URL=http://prometheus:9090
+      - LEARNING_RATE=0.001
+      - EPSILON=0.1
+      - GAMMA=0.99
+      - SLO_LATENCY_MS=200
+      - MIN_REPLICAS=1
+      - MAX_REPLICAS=8
+      - SCALING_INTERVAL=30
+    volumes:
+      - ../models:/app/models
+      - ../logs:/app/logs
+      - ../config:/app/config
+    depends_on:
+      - prometheus
+    networks:
+      - dynorl-network
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    networks:
+      - dynorl-network
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+    depends_on:
+      - prometheus
+    networks:
+      - dynorl-network
+
+  # Sample Frontend
+  sample-frontend:
+    image: nginx:alpine
+    container_name: sample-frontend
+    ports:
+      - "8080:80"
+    environment:
+      - WORKLOAD_TYPE=frontend
+    networks:
+      - dynorl-network
+
+  # Sample Backend
+  sample-backend:
+    image: python:3.9-alpine
+    container_name: sample-backend
+    ports:
+      - "8081:8000"
+    command: ["python", "-m", "http.server", "8000"]
+    environment:
+      - WORKLOAD_TYPE=backend
+    networks:
+      - dynorl-network
+
+  # Sample Database
+  sample-database:
+    image: postgres:13-alpine
+    container_name: sample-database
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=sample
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - WORKLOAD_TYPE=database
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - dynorl-network
+
+  # Sample Cache
+  sample-cache:
+    image: redis:6-alpine
+    container_name: sample-cache
+    ports:
+      - "6379:6379"
+    environment:
+      - WORKLOAD_TYPE=cache
+    networks:
+      - dynorl-network
+
+  # Load Generator
+  load-generator:
+    image: python:3.9-alpine
+    container_name: load-generator
+    command: ["python", "-c", "
+import time
+import requests
+import random
+import threading
+
+def generate_load():
+    while True:
+        try:
+            if random.random() < 0.7:
+                requests.get('http://sample-frontend:80', timeout=5)
+            if random.random() < 0.5:
+                requests.get('http://sample-backend:8000', timeout=5)
+            time.sleep(random.uniform(0.1, 2.0))
+        except:
+            time.sleep(1)
+
+for i in range(5):
+    threading.Thread(target=generate_load).start()
+
+time.sleep(3600)
+    "]
+    depends_on:
+      - sample-frontend
+      - sample-backend
+    networks:
+      - dynorl-network
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  postgres_data:
+
+networks:
+  dynorl-network:
+    driver: bridge

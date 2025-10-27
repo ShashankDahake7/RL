@@ -1,0 +1,9 @@
+{
+  "demo_duration": 72.87074375152588,
+  "total_steps": 1,
+  "average_reward": 1.8036999999999999,
+  "total_slo_violations": 0,
+  "average_energy_consumption": 650.0,
+  "total_cost": 0.0001805555555555556,
+  "slo_violation_rate": 0.0
+}

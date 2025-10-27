@@ -1,0 +1,252 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-frontend
+  namespace: default
+  labels:
+    app: sample-frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sample-frontend
+  template:
+    metadata:
+      labels:
+        app: sample-frontend
+    spec:
+      containers:
+      - name: frontend
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        env:
+        - name: WORKLOAD_TYPE
+          value: "frontend"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-frontend
+  namespace: default
+  labels:
+    app: sample-frontend
+spec:
+  type: ClusterIP
+  ports:
+  - port: 80
+    targetPort: 80
+  selector:
+    app: sample-frontend
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-backend
+  namespace: default
+  labels:
+    app: sample-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sample-backend
+  template:
+    metadata:
+      labels:
+        app: sample-backend
+    spec:
+      containers:
+      - name: backend
+        image: python:3.9-alpine
+        command: ["python", "-m", "http.server", "8000"]
+        ports:
+        - containerPort: 8000
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "200m"
+          limits:
+            memory: "512Mi"
+            cpu: "400m"
+        env:
+        - name: WORKLOAD_TYPE
+          value: "backend"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-backend
+  namespace: default
+  labels:
+    app: sample-backend
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8000
+    targetPort: 8000
+  selector:
+    app: sample-backend
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-database
+  namespace: default
+  labels:
+    app: sample-database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sample-database
+  template:
+    metadata:
+      labels:
+        app: sample-database
+    spec:
+      containers:
+      - name: database
+        image: postgres:13-alpine
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_DB
+          value: "sample"
+        - name: POSTGRES_USER
+          value: "user"
+        - name: POSTGRES_PASSWORD
+          value: "password"
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "300m"
+          limits:
+            memory: "1Gi"
+            cpu: "600m"
+        env:
+        - name: WORKLOAD_TYPE
+          value: "database"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-database
+  namespace: default
+  labels:
+    app: sample-database
+spec:
+  type: ClusterIP
+  ports:
+  - port: 5432
+    targetPort: 5432
+  selector:
+    app: sample-database
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sample-cache
+  namespace: default
+  labels:
+    app: sample-cache
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sample-cache
+  template:
+    metadata:
+      labels:
+        app: sample-cache
+    spec:
+      containers:
+      - name: cache
+        image: redis:6-alpine
+        ports:
+        - containerPort: 6379
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "200m"
+        env:
+        - name: WORKLOAD_TYPE
+          value: "cache"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sample-cache
+  namespace: default
+  labels:
+    app: sample-cache
+spec:
+  type: ClusterIP
+  ports:
+  - port: 6379
+    targetPort: 6379
+  selector:
+    app: sample-cache
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: load-generator
+  namespace: default
+  labels:
+    app: load-generator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: load-generator
+  template:
+    metadata:
+      labels:
+        app: load-generator
+    spec:
+      containers:
+      - name: load-generator
+        image: python:3.9-alpine
+        command: ["python", "-c", "
+import time
+import requests
+import random
+import threading
+
+def generate_load():
+    while True:
+        try:
+            # Generate random load patterns
+            if random.random() < 0.7:
+                requests.get('http://sample-frontend:80', timeout=5)
+            if random.random() < 0.5:
+                requests.get('http://sample-backend:8000', timeout=5)
+            time.sleep(random.uniform(0.1, 2.0))
+        except:
+            time.sleep(1)
+
+# Start load generation
+for i in range(5):
+    threading.Thread(target=generate_load).start()
+
+# Keep container running
+time.sleep(3600)
+        "]
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"

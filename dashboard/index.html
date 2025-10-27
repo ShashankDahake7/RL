@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DynoRL - AI-Powered Kubernetes Autoscaling</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <div class="dashboard">
+      <!-- Header -->
+      <header class="dashboard-header">
+        <div class="header-content">
+          <div class="logo">
+            <i class="fas fa-robot"></i>
+            <h1>DynoRL</h1>
+            <span class="tagline">AI-Powered Kubernetes Autoscaling</span>
+          </div>
+          <div class="status-bar">
+            <div class="status-item">
+              <div class="status-indicator active"></div>
+              <span>Training Active</span>
+            </div>
+            <div class="status-item">
+              <div class="status-indicator active"></div>
+              <span>Kubernetes Connected</span>
+            </div>
+            <div class="status-item">
+              <div class="status-indicator active"></div>
+              <span>Prometheus Monitoring</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Dashboard -->
+      <div class="dashboard-content">
+        <!-- Key Metrics Row -->
+        <div class="metrics-row">
+          <div class="metric-card primary">
+            <div class="metric-icon">
+              <i class="fas fa-brain"></i>
+            </div>
+            <div class="metric-content">
+              <div class="metric-value" id="episode-count">0</div>
+              <div class="metric-label">Training Episodes</div>
+            </div>
+          </div>
+          <div class="metric-card success">
+            <div class="metric-icon">
+              <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="metric-content">
+              <div class="metric-value" id="avg-reward">0</div>
+              <div class="metric-label">Average Reward</div>
+            </div>
+          </div>
+          <div class="metric-card warning">
+            <div class="metric-icon">
+              <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="metric-content">
+              <div class="metric-value" id="slo-violations">0</div>
+              <div class="metric-label">SLO Violations</div>
+            </div>
+          </div>
+          <div class="metric-card info">
+            <div class="metric-icon">
+              <i class="fas fa-bolt"></i>
+            </div>
+            <div class="metric-content">
+              <div class="metric-value" id="energy-consumption">0W</div>
+              <div class="metric-label">Energy Consumption</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="dashboard-grid">
+          <!-- Training Progress -->
+          <div class="card training-card">
+            <div class="card-header">
+              <h2><i class="fas fa-graduation-cap"></i> Training Progress</h2>
+              <div class="progress-indicator">
+                <div class="progress-bar">
+                  <div class="progress-fill" id="training-progress"></div>
+                </div>
+                <span id="progress-text">0%</span>
+              </div>
+            </div>
+            <div class="card-content">
+              <div class="charts-container">
+                <div class="chart-wrapper">
+                  <h3>Learning Curve</h3>
+                  <canvas id="learningChart"></canvas>
+                </div>
+                <div class="chart-wrapper">
+                  <h3>Reward Distribution</h3>
+                  <canvas id="rewardChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cluster State -->
+          <div class="card cluster-card">
+            <div class="card-header">
+              <h2><i class="fas fa-server"></i> Cluster State</h2>
+              <div class="cluster-status">
+                <span class="status-badge healthy">Healthy</span>
+              </div>
+            </div>
+            <div class="card-content">
+              <div class="services-grid">
+                <div class="service-card" data-service="frontend">
+                  <div class="service-header">
+                    <i class="fas fa-globe"></i>
+                    <span>Frontend</span>
+                  </div>
+                  <div class="service-metrics">
+                    <div class="metric">
+                      <span class="metric-label">Replicas</span>
+                      <span class="metric-value" id="frontend-replicas">1</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-label">CPU</span>
+                      <span class="metric-value" id="frontend-cpu">45%</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-label">Memory</span>
+                      <span class="metric-value" id="frontend-memory">67%</span>
+                    </div>
+                  </div>
+                  <div class="service-chart">
+                    <canvas id="frontendChart"></canvas>
+                  </div>
+                </div>
+
+                <div class="service-card" data-service="backend">
+                  <div class="service-header">
+                    <i class="fas fa-cogs"></i>
+                    <span>Backend</span>
+                  </div>
+                  <div class="service-metrics">
+                    <div class="metric">
+                      <span class="metric-label">Replicas</span>
+                      <span class="metric-value" id="backend-replicas">1</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-label">CPU</span>
+                      <span class="metric-value" id="backend-cpu">32%</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-label">Memory</span>
+                      <span class="metric-value" id="backend-memory">54%</span>
+                    </div>
+                  </div>
+                  <div class="service-chart">
+                    <canvas id="backendChart"></canvas>
+                  </div>
+                </div>
+
+                <div class="service-card" data-service="database">
+                  <div class="service-header">
+                    <i class="fas fa-database"></i>
+                    <span>Database</span>
+                  </div>
+                  <div class="service-metrics">
+                    <div class="metric">
+                      <span class="metric-label">Replicas</span>
+                      <span class="metric-value" id="database-replicas">1</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-label">CPU</span>
+                      <span class="metric-value" id="database-cpu">78%</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-label">Memory</span>
+                      <span class="metric-value" id="database-memory">89%</span>
+                    </div>
+                  </div>
+                  <div class="service-chart">
+                    <canvas id="databaseChart"></canvas>
+                  </div>
+                </div>
+
+                <div class="service-card" data-service="cache">
+                  <div class="service-header">
+                    <i class="fas fa-memory"></i>
+                    <span>Cache</span>
+                  </div>
+                  <div class="service-metrics">
+                    <div class="metric">
+                      <span class="metric-label">Replicas</span>
+                      <span class="metric-value" id="cache-replicas">1</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-label">CPU</span>
+                      <span class="metric-value" id="cache-cpu">23%</span>
+                    </div>
+                    <div class="metric">
+                      <span class="metric-label">Memory</span>
+                      <span class="metric-value" id="cache-memory">34%</span>
+                    </div>
+                  </div>
+                  <div class="service-chart">
+                    <canvas id="cacheChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Agent Actions -->
+          <div class="card actions-card">
+            <div class="card-header">
+              <h2><i class="fas fa-robot"></i> AI Agent Actions</h2>
+              <div class="action-stats">
+                <div class="stat">
+                  <span class="stat-value" id="scale-up-count">0</span>
+                  <span class="stat-label">Scale Up</span>
+                </div>
+                <div class="stat">
+                  <span class="stat-value" id="scale-down-count">0</span>
+                  <span class="stat-label">Scale Down</span>
+                </div>
+                <div class="stat">
+                  <span class="stat-value" id="no-op-count">0</span>
+                  <span class="stat-label">No Action</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-content">
+              <div class="action-timeline">
+                <h3>Recent Actions</h3>
+                <div class="timeline" id="action-timeline">
+                  <div class="timeline-item">
+                    <div class="timeline-marker success"></div>
+                    <div class="timeline-content">
+                      <div class="timeline-title">System Initialized</div>
+                      <div class="timeline-time">Just now</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="action-chart">
+                <canvas id="actionChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Performance Analytics -->
+          <div class="card analytics-card">
+            <div class="card-header">
+              <h2><i class="fas fa-chart-bar"></i> Performance Analytics</h2>
+              <div class="time-selector">
+                <button class="time-btn active" data-period="1h">1H</button>
+                <button class="time-btn" data-period="6h">6H</button>
+                <button class="time-btn" data-period="24h">24H</button>
+              </div>
+            </div>
+            <div class="card-content">
+              <div class="analytics-grid">
+                <div class="analytics-chart">
+                  <h3>Resource Utilization</h3>
+                  <canvas id="utilizationChart"></canvas>
+                </div>
+                <div class="analytics-chart">
+                  <h3>Cost Optimization</h3>
+                  <canvas id="costChart"></canvas>
+                </div>
+                <div class="analytics-chart">
+                  <h3>Energy Efficiency</h3>
+                  <canvas id="energyChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Action Panel -->
+      <div class="floating-panel">
+        <div class="panel-header">
+          <h3>Live Controls</h3>
+          <div class="connection-status">
+            <div class="status-dot" id="connection-status"></div>
+            <span>Connected</span>
+          </div>
+        </div>
+        <div class="panel-content">
+          <div class="control-group">
+            <label>Training Speed</label>
+            <input type="range" id="speed-slider" min="1" max="10" value="5" />
+            <span id="speed-value">5x</span>
+          </div>
+          <div class="control-group">
+            <label>Exploration Rate</label>
+            <input
+              type="range"
+              id="epsilon-slider"
+              min="0"
+              max="1"
+              step="0.1"
+              value="0.1"
+            />
+            <span id="epsilon-value">0.1</span>
+          </div>
+          <div class="control-buttons">
+            <button class="btn btn-primary" id="start-training">
+              <i class="fas fa-play"></i> Start Training
+            </button>
+            <button class="btn btn-secondary" id="pause-training" disabled>
+              <i class="fas fa-pause"></i> Pause
+            </button>
+            <button class="btn btn-danger" id="reset-training">
+              <i class="fas fa-refresh"></i> Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
+
+

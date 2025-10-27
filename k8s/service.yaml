@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: dynorl-agent
+  namespace: dynorl
+  labels:
+    app: dynorl-agent
+spec:
+  type: ClusterIP
+  ports:
+  - port: 8000
+    targetPort: 8000
+    name: http
+  - port: 8001
+    targetPort: 8001
+    name: metrics
+  selector:
+    app: dynorl-agent
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dynorl-agent-nodeport
+  namespace: dynorl
+  labels:
+    app: dynorl-agent
+spec:
+  type: NodePort
+  ports:
+  - port: 8000
+    targetPort: 8000
+    nodePort: 30080
+    name: http
+  - port: 8001
+    targetPort: 8001
+    nodePort: 30081
+    name: metrics
+  selector:
+    app: dynorl-agent
